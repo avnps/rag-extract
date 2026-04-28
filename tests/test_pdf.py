@@ -59,3 +59,34 @@ def test_pdf_normalization(simple_pdf: Path):
     result = extractor.extract(simple_pdf)
     # Should have clean text without excessive whitespace
     assert "\n\n\n" not in result.text
+
+
+def test_all_pages_extracted_no_silent_drop(multi_page_pdf: Path):
+    """Ensure every page is returned regardless of library page-count differences.
+
+    Regression test for the zip() bug: zip(plumb.pages, mupdf) silently
+    stops at the shortest iterator, dropping pages when the two libraries
+    disagree on page count.
+    """
+    extractor = PdfExtractor(ExtractionOptions(ocr=False))
+    result = extractor.extract(multi_page_pdf)
+    # All 3 pages must be present
+    assert len(result.pages) == 3
+    page_numbers = [p.page for p in result.pages]
+    assert page_numbers == [1, 2, 3]
+
+
+def test_table_extraction_from_pdf(tmp_path: Path):
+    """PDF pages should include a tables list (possibly empty)."""
+    pdf_path = tmp_path / "table_test.pdf"
+    doc = fitz.open()
+    page = doc.new_page()
+    page.insert_text((72, 72), "Some text content.", fontsize=12)
+    doc.save(str(pdf_path))
+    doc.close()
+
+    extractor = PdfExtractor(ExtractionOptions(ocr=False))
+    result = extractor.extract(pdf_path)
+    assert len(result.pages) == 1
+    # tables field should exist and be a list
+    assert isinstance(result.pages[0].tables, list)
