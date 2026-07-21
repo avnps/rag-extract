@@ -8,6 +8,19 @@ from typing import Any
 from pydantic import BaseModel, Field
 
 
+class TableData(BaseModel):
+    """A single table extracted from a page."""
+
+    table_index: int = Field(description="0-based index of the table on its page")
+    rows: list[list[str]] = Field(default_factory=list, description="Raw cell values")
+    markdown: str = Field(default="", description="Markdown representation")
+    csv_string: str = Field(default="", description="CSV representation")
+    html: str = Field(default="", description="HTML <table> representation")
+    n_rows: int = 0
+    n_cols: int = 0
+    method: str = Field(default="pdfplumber", description="Extraction method used")
+
+
 class PageContent(BaseModel):
     """Content of a single page or slide."""
 
@@ -16,6 +29,10 @@ class PageContent(BaseModel):
     images_ocr: list[str] = Field(
         default_factory=list,
         description="OCR text extracted from images on this page",
+    )
+    tables: list[TableData] = Field(
+        default_factory=list,
+        description="Tables extracted from this page",
     )
 
 
